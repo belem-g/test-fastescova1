@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>Fast Escova — Autoatendimento</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,600;0,700;0,800;0,900;1,700;1,900&display=swap');
+
+:root {
+  --yellow:  #F5C800;
+  --ydark:   #D4AB00;
+  --ylt:     #FFFBE6;
+  --black:   #111111;
+  --gray:    #6B6B6B;
+  --graylt:  #F4F4F4;
+  --border:  #E0E0E0;
+  --white:   #FFFFFF;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Montserrat', Arial, sans-serif;
+  background: #CCC;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+}
+
+.shell {
+  width: 100%;
+  max-width: 430px;
+  min-height: 100vh;
+  background: var(--white);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 0 40px rgba(0,0,0,.2);
+}
+
+/* ── Topbar ── */
+.topbar {
+  background: var(--black);
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.logo {
+  font-size: 20px;
+  font-weight: 900;
+  font-style: italic;
+  color: #fff;
+  letter-spacing: -.5px;
+}
+.logo span { color: var(--yellow); }
+.step-lbl {
+  margin-left: auto;
+  font-size: 10px;
+  color: rgba(255,255,255,.5);
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+/* ── Progress ── */
+.prog-bar { height: 4px; background: #2A2A2A; }
+.prog-fill {
+  height: 4px;
+  background: var(--yellow);
+  width: 25%;
+  transition: width .4s ease;
+}
+
+/* ── Screens ── */
+.screen { display: none; flex-direction: column; flex: 1; }
+.screen.active { display: flex; }
+
+/* ══ TELA 1 ══ */
+.hero {
+  background: var(--black);
+  padding: 24px 20px 20px;
+  color: #fff;
+}
+.hero h1 {
+  font-size: 22px;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1.2;
+}
+.hero h1 em { font-style: normal; color: var(--yellow); }
+.hero p { font-size: 13px; opacity: .65; margin-top: 6px; font-weight: 500; }
+
+.category { padding: 16px 20px 8px; }
+.cat-lbl {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  color: var(--black);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cat-lbl::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: var(--yellow);
+  border-radius: 2px;
+}
+
+.svc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.svc-card {
+  background: var(--graylt);
+  border: 2px solid transparent;
+  border-radius: 12px;
+  padding: 12px 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color .15s, background .15s;
+}
+.svc-card.sel {
+  background: var(--ylt);
+  border-color: var(--yellow);
+}
+.svc-icon { font-size: 22px; line-height: 1; margin-bottom: 2px; }
+.svc-name { font-size: 12px; font-weight: 700; color: var(--black); line-height: 1.3; }
+.svc-price { font-size: 11px; font-weight: 700; color: var(--gray); }
+.svc-card.sel .svc-price { color: var(--black); font-weight: 800; }
+.svc-check {
+  display: none;
+  width: 18px; height: 18px;
+  background: var(--yellow);
+  border-radius: 50%;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 900;
+  color: var(--black);
+  align-self: flex-end;
+  margin-top: 4px;
+}
+.svc-card.sel .svc-check { display: flex; }
+
+.nota { font-size: 10px; color: var(--gray); text-align: center; padding: 12px 20px 100px; font-style: italic; }
+
+/* ── Bottom bar ── */
+.botbar {
+  position: fixed;
+  bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 100%; max-width: 430px;
+  background: var(--white);
+  border-top: 1px solid var(--border);
+  padding: 12px 20px 24px;
+  z-index: 200;
+  box-shadow: 0 -4px 20px rgba(0,0,0,.1);
+}
+.cart-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.cart-badge {
+  width: 30px; height: 30px;
+  background: var(--yellow);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 900; color: var(--black);
+  flex-shrink: 0;
+}
+.cart-info { flex: 1; }
+.cart-count { font-size: 11px; color: var(--gray); font-weight: 600; }
+.cart-total { font-size: 16px; font-weight: 900; color: var(--black); }
+
+/* ── Botões ── */
+.btn {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  border-radius: 10px;
+  font-family: 'Montserrat', Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  cursor: pointer;
+  text-align: center;
+  border: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-yellow { background: var(--yellow); color: var(--black); }
+.btn-yellow:active { background: var(--ydark); }
+.btn-yellow:disabled { background: var(--border); color: var(--gray); cursor: not-allowed; }
+.btn-outline { background: transparent; color: var(--black); border: 2px solid var(--black); margin-top: 8px; }
+.btn-outline:active { background: var(--ylt); }
+.btn-gray { background: var(--graylt); color: var(--gray); border: 2px solid var(--border); }
+
+/* ══ TELA 2 — Ticket ══ */
+.t2-inner { padding: 20px; flex: 1; overflow-y: auto; padding-bottom: 20px; }
+
+.ticket {
+  border: 2px solid var(--black);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 5px 5px 0 var(--yellow);
+}
+.t-head {
+  background: var(--black);
+  padding: 24px 20px;
+  text-align: center;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+.t-head::before {
+  content:'';
+  position: absolute;
+  left: -30px; bottom: -30px;
+  width: 100px; height: 100px;
+  border-radius: 50%;
+  background: rgba(245,200,0,.1);
+}
+.t-store { font-size: 10px; font-weight: 900; letter-spacing: .2em; text-transform: uppercase; opacity: .5; font-style: italic; position: relative; }
+.t-slabel { font-size: 12px; margin-top: 10px; opacity: .75; font-weight: 600; position: relative; }
+.t-snum {
+  font-size: 80px;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+  letter-spacing: -.05em;
+  color: var(--yellow);
+  position: relative;
+}
+.t-stime { font-size: 11px; opacity: .5; margin-top: 4px; font-weight: 500; position: relative; }
+
+.t-serrate {
+  background: var(--white);
+  position: relative;
+  height: 18px;
+  display: flex;
+  align-items: center;
+}
+.t-serrate::before, .t-serrate::after {
+  content: '';
+  position: absolute;
+  width: 18px; height: 18px;
+  background: #CCC;
+  border-radius: 50%;
+  z-index: 1;
+}
+.t-serrate::before { left: -9px; }
+.t-serrate::after  { right: -9px; }
+.t-dash {
+  flex: 1;
+  border-top: 2px dashed var(--border);
+  margin: 0 16px;
+}
+
+.t-body { padding: 16px 20px 20px; }
+.t-sec-lbl {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  color: var(--gray);
+  margin-bottom: 8px;
+}
+.t-svc-list { display: flex; flex-direction: column; margin-bottom: 4px; }
+.t-svc {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.t-svc:last-child { border-bottom: none; }
+.t-svc .nm { font-weight: 600; color: var(--black); }
+.t-svc .pr { font-weight: 800; color: var(--black); }
+.t-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 12px;
+  margin-top: 8px;
+  border-top: 2.5px solid var(--black);
+}
+.t-total .lbl { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+.t-total .amt { font-size: 22px; font-weight: 900; font-style: italic; }
+
+.t-foot {
+  background: var(--yellow);
+  padding: 10px 20px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--black);
+}
+
+.t2-btns { padding: 0 20px 32px; display: flex; flex-direction: column; gap: 8px; }
+
+/* ══ TELA 3 — Pagamento ══ */
+.t3-inner { flex: 1; overflow-y: auto; padding-bottom: 100px; }
+.pay-hdr { padding: 24px 20px 16px; }
+.pay-hdr h2 { font-size: 22px; font-weight: 900; font-style: italic; }
+.pay-hdr p  { font-size: 13px; color: var(--gray); margin-top: 4px; font-weight: 500; }
+
+.pay-total-bar {
+  background: var(--yellow);
+  margin: 0 20px;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.pay-total-bar .lbl { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+.pay-total-bar .val { font-size: 24px; font-weight: 900; font-style: italic; }
+
+.pay-methods { padding: 20px 20px 8px; }
+.pay-sec-lbl { font-size: 9px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: var(--gray); margin-bottom: 12px; }
+.method-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.method-card {
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color .15s, background .15s;
+}
+.method-card.sel { border-color: var(--black); background: var(--yellow); }
+.method-icon { font-size: 22px; }
+.method-name { font-size: 13px; font-weight: 800; color: var(--black); }
+
+.pix-panel {
+  display: none;
+  margin: 8px 20px 16px;
+  background: var(--graylt);
+  border-radius: 14px;
+  padding: 20px;
+  text-align: center;
+  border: 2px solid var(--border);
+}
+.pix-panel.show { display: block; }
+.pix-qr-wrap {
+  width: 130px; height: 130px;
+  background: #fff;
+  border-radius: 10px;
+  margin: 0 auto 14px;
+  border: 1px solid var(--border);
+  padding: 8px;
+  display: flex; align-items: center; justify-content: center;
+}
+.pix-qr-wrap svg { width: 100%; height: 100%; }
+.pix-key { font-size: 12px; color: var(--gray); margin-bottom: 10px; font-weight: 600; }
+.pix-key strong { display: block; font-size: 14px; color: var(--black); margin-top: 4px; font-weight: 800; }
+.btn-copy {
+  background: var(--yellow);
+  border: none;
+  border-radius: 8px;
+  font-family: 'Montserrat', Arial, sans-serif;
+  font-size: 12px;
+  color: var(--black);
+  font-weight: 800;
+  cursor: pointer;
+  padding: 8px 16px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.pay-botbar {
+  position: fixed;
+  bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 100%; max-width: 430px;
+  background: var(--white);
+  border-top: 1px solid var(--border);
+  padding: 12px 20px 24px;
+  z-index: 200;
+  box-shadow: 0 -4px 20px rgba(0,0,0,.1);
+}
+
+/* ══ TELA 4 — Confirmação ══ */
+.t4-inner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 24px 40px;
+  text-align: center;
+  overflow-y: auto;
+}
+.confirm-icon {
+  width: 80px; height: 80px;
+  background: var(--yellow);
+  border-radius: 50%;
+  border: 3px solid var(--black);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36px;
+  margin-bottom: 20px;
+}
+.t4-inner h2 { font-size: 22px; font-weight: 900; font-style: italic; margin-bottom: 8px; }
+.t4-inner p  { font-size: 14px; color: var(--gray); max-width: 280px; line-height: 1.6; font-weight: 500; }
+
+.senha-pill {
+  margin: 24px 0;
+  background: var(--black);
+  border-radius: 16px;
+  padding: 16px 40px;
+}
+.senha-pill .slbl { font-size: 9px; color: rgba(255,255,255,.5); font-weight: 900; letter-spacing: .15em; text-transform: uppercase; }
+.senha-pill .snum { font-size: 56px; font-weight: 900; font-style: italic; color: var(--yellow); line-height: 1.05; letter-spacing: -.04em; }
+
+.conf-list {
+  width: 100%;
+  background: var(--graylt);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  text-align: left;
+  border: 1px solid var(--border);
+}
+.conf-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.conf-row:last-child { border-bottom: none; }
+.conf-row .n { font-weight: 600; color: var(--black); }
+.conf-row .p { font-weight: 800; color: var(--black); }
+
+.conf-total {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  padding-bottom: 24px;
+}
+.conf-total .amt { font-size: 20px; font-weight: 900; font-style: italic; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="topbar">
+    <div class="logo">fast<span>escova</span></div>
+    <div class="step-lbl" id="stepLbl">Escolha os serviços</div>
+  </div>
+  <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+
+  <!-- ══ TELA 1 ══ -->
+  <div class="screen active" id="s1" style="overflow-y:auto; padding-bottom:140px;">
+    <div class="hero">
+      <h1>O que você vai fazer <em>hoje?</em></h1>
+      <p>Toque para selecionar um ou mais serviços</p>
+    </div>
+
+    <div class="category">
+      <div class="cat-lbl">💇‍♀️ Cabelos</div>
+      <div class="svc-grid" id="g-cabelos"></div>
+    </div>
+    <div class="category">
+      <div class="cat-lbl">🧴 Tratamento</div>
+      <div class="svc-grid" id="g-tratamento"></div>
+    </div>
+    <div class="category">
+      <div class="cat-lbl">💄 Make</div>
+      <div class="svc-grid" id="g-make"></div>
+    </div>
+    <div class="category">
+      <div class="cat-lbl">💅 Unhas</div>
+      <div class="svc-grid" id="g-unhas"></div>
+    </div>
+    <div class="category">
+      <div class="cat-lbl">✨ Sobrancelhas</div>
+      <div class="svc-grid" id="g-sobrancelhas"></div>
+    </div>
+    <p class="nota">* Valores simbólicos para demonstração — preços finais confirmados na recepção</p>
+  </div>
+
+  <!-- ══ TELA 2 ══ -->
+  <div class="screen" id="s2">
+    <div class="t2-inner">
+      <div class="ticket">
+        <div class="t-head">
+          <div class="t-store">fast escova</div>
+          <div class="t-slabel">Sua senha de atendimento</div>
+          <div class="t-snum" id="tSenha">—</div>
+          <div class="t-stime" id="tTime">—</div>
+        </div>
+        <div class="t-serrate"><div class="t-dash"></div></div>
+        <div class="t-body">
+          <div class="t-sec-lbl">Serviços selecionados</div>
+          <div class="t-svc-list" id="tSvcs"></div>
+          <div class="t-total">
+            <span class="lbl">Total</span>
+            <span class="amt" id="tTotal">—</span>
+          </div>
+        </div>
+        <div class="t-foot">
+          <span id="tDate">—</span>
+          <span>Mostre à recepção ✓</span>
+        </div>
+      </div>
+    </div>
+    <div class="t2-btns">
+      <button class="btn btn-yellow" onclick="goTo(3)">💳 Pagar agora</button>
+      <button class="btn btn-outline" onclick="goTo(4,true)">Pagar no caixa</button>
+    </div>
+  </div>
+
+  <!-- ══ TELA 3 ══ -->
+  <div class="screen" id="s3">
+    <div class="t3-inner">
+      <div class="pay-hdr">
+        <h2>Como vai pagar?</h2>
+        <p>Escolha a forma de pagamento</p>
+      </div>
+      <div class="pay-total-bar">
+        <span class="lbl">Total a pagar</span>
+        <span class="val" id="payTotal">—</span>
+      </div>
+      <div class="pay-methods">
+        <div class="pay-sec-lbl">Forma de pagamento</div>
+        <div class="method-grid">
+          <div class="method-card" onclick="selMethod(this,'pix')">
+            <span class="method-icon">📱</span><span class="method-name">Pix</span>
+          </div>
+          <div class="method-card" onclick="selMethod(this,'cred')">
+            <span class="method-icon">💳</span><span class="method-name">Crédito</span>
+          </div>
+          <div class="method-card" onclick="selMethod(this,'deb')">
+            <span class="method-icon">🏦</span><span class="method-name">Débito</span>
+          </div>
+          <div class="method-card" onclick="selMethod(this,'din')">
+            <span class="method-icon">💵</span><span class="method-name">Dinheiro</span>
+          </div>
+        </div>
+      </div>
+      <div class="pix-panel" id="pixPanel">
+        <div class="pix-qr-wrap">
+          <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <rect width="100" height="100" fill="white"/>
+            <rect x="5" y="5" width="30" height="30" rx="3" fill="none" stroke="#111" stroke-width="4"/>
+            <rect x="11" y="11" width="18" height="18" fill="#111"/>
+            <rect x="65" y="5" width="30" height="30" rx="3" fill="none" stroke="#111" stroke-width="4"/>
+            <rect x="71" y="11" width="18" height="18" fill="#111"/>
+            <rect x="5" y="65" width="30" height="30" rx="3" fill="none" stroke="#111" stroke-width="4"/>
+            <rect x="11" y="71" width="18" height="18" fill="#111"/>
+            <rect x="42" y="5" width="5" height="5" fill="#111"/>
+            <rect x="50" y="5" width="5" height="5" fill="#111"/>
+            <rect x="42" y="13" width="5" height="5" fill="#111"/>
+            <rect x="55" y="13" width="5" height="5" fill="#111"/>
+            <rect x="42" y="21" width="5" height="5" fill="#111"/>
+            <rect x="5" y="42" width="5" height="5" fill="#111"/>
+            <rect x="13" y="42" width="5" height="5" fill="#111"/>
+            <rect x="5" y="50" width="5" height="5" fill="#111"/>
+            <rect x="21" y="50" width="5" height="5" fill="#111"/>
+            <rect x="5" y="58" width="5" height="5" fill="#111"/>
+            <rect x="40" y="40" width="20" height="20" rx="2" fill="#F5C800"/>
+            <rect x="44" y="44" width="12" height="12" rx="1" fill="#111"/>
+            <rect x="65" y="42" width="5" height="5" fill="#111"/>
+            <rect x="73" y="42" width="5" height="5" fill="#111"/>
+            <rect x="65" y="50" width="5" height="5" fill="#111"/>
+            <rect x="81" y="50" width="5" height="5" fill="#111"/>
+            <rect x="65" y="58" width="5" height="5" fill="#111"/>
+            <rect x="73" y="58" width="5" height="5" fill="#111"/>
+            <rect x="42" y="65" width="5" height="5" fill="#111"/>
+            <rect x="50" y="65" width="5" height="5" fill="#111"/>
+            <rect x="42" y="73" width="5" height="5" fill="#111"/>
+            <rect x="58" y="73" width="5" height="5" fill="#111"/>
+            <rect x="42" y="81" width="5" height="5" fill="#111"/>
+            <rect x="50" y="81" width="5" height="5" fill="#111"/>
+            <rect x="65" y="65" width="5" height="5" fill="#111"/>
+            <rect x="73" y="65" width="5" height="5" fill="#111"/>
+            <rect x="81" y="65" width="5" height="5" fill="#111"/>
+            <rect x="65" y="73" width="5" height="5" fill="#111"/>
+            <rect x="65" y="81" width="5" height="5" fill="#111"/>
+            <rect x="81" y="81" width="5" height="5" fill="#111"/>
+          </svg>
+        </div>
+        <div class="pix-key">Chave Pix da unidade<strong>fastescova@pix.com.br</strong></div>
+        <button class="btn-copy" id="btnCopy" onclick="copyPix()">Copiar chave Pix</button>
+      </div>
+    </div>
+    <div class="pay-botbar">
+      <button class="btn btn-yellow" id="btnConfirmar" onclick="goTo(4)" disabled>Confirmar pagamento</button>
+    </div>
+  </div>
+
+  <!-- ══ TELA 4 ══ -->
+  <div class="screen" id="s4">
+    <div class="t4-inner">
+      <div class="confirm-icon">✅</div>
+      <h2 id="confTitle">Tudo certo!</h2>
+      <p id="confMsg">Sua senha foi gerada. Aguarde ser chamada!</p>
+      <div class="senha-pill">
+        <div class="slbl">Sua senha</div>
+        <div class="snum" id="confSenha">—</div>
+      </div>
+      <div class="conf-list" id="confList"></div>
+      <div class="conf-total">
+        <span>Total</span><span class="amt" id="confTotal">—</span>
+      </div>
+      <button class="btn btn-gray" onclick="restart()">🔄 Novo atendimento</button>
+    </div>
+  </div>
+
+  <!-- Bottom bar tela 1 -->
+  <div class="botbar" id="botBar">
+    <div class="cart-row">
+      <div class="cart-badge" id="cartBadge">0</div>
+      <div class="cart-info">
+        <div class="cart-count" id="cartCount">Nenhum serviço selecionado</div>
+        <div class="cart-total" id="cartTotal">R$ 0,00</div>
+      </div>
+    </div>
+    <button class="btn btn-yellow" id="btnCont" onclick="goTo(2)" disabled>Ver resumo →</button>
+  </div>
+
+</div>
+
+<script>
+var CATALOG = {
+  cabelos: [
+    {name:'Escova Lisa',      icon:'💨', price:39.90},
+    {name:'Escova Modelada',  icon:'🌀', price:44.90},
+    {name:'Fitagem',          icon:'🎀', price:49.90},
+    {name:'Tranças',          icon:'🪢', price:59.90},
+    {name:'Fast Pontas',      icon:'✂️',  price:29.90},
+    {name:'Fast Retoque',     icon:'💫', price:34.90},
+    {name:'Penteados',        icon:'👑', price:69.90},
+    {name:'Ledterapia',       icon:'💡', price:54.90}
+  ],
+  tratamento: [
+    {name:'Hidratação',         icon:'💧', price:39.90},
+    {name:'Umectação',          icon:'🫧', price:44.90},
+    {name:'Reconstrução',       icon:'🔬', price:54.90},
+    {name:'Antioleosidade',     icon:'🧼', price:44.90},
+    {name:'Anti Pontas Duplas', icon:'🌿', price:39.90},
+    {name:'Fortalecimento',     icon:'💪', price:49.90},
+    {name:'Brilho Intenso',     icon:'✨', price:44.90},
+    {name:'Cronograma Capilar', icon:'📅', price:89.90}
+  ],
+  make: [
+    {name:'Maquiagem Casual', icon:'💋', price:79.90},
+    {name:'Maquiagem VIP',    icon:'🌟', price:129.90}
+  ],
+  unhas: [
+    {name:'Manicure',    icon:'💅', price:29.90},
+    {name:'Pedicure',    icon:'🦶', price:34.90},
+    {name:'Spa dos Pés', icon:'🛁', price:59.90}
+  ],
+  sobrancelhas: [
+    {name:'Design de Sobrancelha', icon:'🔷', price:34.90},
+    {name:'Aplicação de Henna',    icon:'🎨', price:44.90},
+    {name:'Epilação de Buço',      icon:'🌺', price:19.90}
+  ]
+};
+
+var selected = {};
+var senhaN = 0;
+var senhaStr = '001';
+
+function fmt(v) {
+  return 'R$ ' + v.toFixed(2).replace('.', ',');
+}
+
+function renderCatalog() {
+  var cats = Object.keys(CATALOG);
+  for (var c = 0; c < cats.length; c++) {
+    var cat = cats[c];
+    var grid = document.getElementById('g-' + cat);
+    var items = CATALOG[cat];
+    for (var i = 0; i < items.length; i++) {
+      (function(item, id) {
+        var card = document.createElement('div');
+        card.className = 'svc-card';
+        card.id = id;
+        card.innerHTML =
+          '<span class="svc-icon">' + item.icon + '</span>' +
+          '<span class="svc-name">' + item.name + '</span>' +
+          '<span class="svc-price">' + fmt(item.price) + '</span>' +
+          '<span class="svc-check">✓</span>';
+        card.onclick = function() { toggleCard(id, item); };
+        grid.appendChild(card);
+      })(items[i], cat + '_' + i);
+    }
+  }
+}
+
+function toggleCard(id, item) {
+  var card = document.getElementById(id);
+  if (selected[id]) {
+    delete selected[id];
+    card.classList.remove('sel');
+  } else {
+    selected[id] = item;
+    card.classList.add('sel');
+  }
+  updateCart();
+}
+
+function getTotal() {
+  var t = 0;
+  var keys = Object.keys(selected);
+  for (var i = 0; i < keys.length; i++) t += selected[keys[i]].price;
+  return t;
+}
+
+function updateCart() {
+  var n = Object.keys(selected).length;
+  var total = getTotal();
+  document.getElementById('cartBadge').textContent = n;
+  document.getElementById('cartCount').textContent =
+    n === 0 ? 'Nenhum serviço selecionado' :
+    n === 1 ? '1 serviço selecionado' : n + ' serviços selecionados';
+  document.getElementById('cartTotal').textContent = fmt(total);
+  document.getElementById('btnCont').disabled = (n === 0);
+}
+
+function buildTicket() {
+  senhaN = (senhaN % 999) + 1;
+  senhaStr = ('000' + senhaN).slice(-3);
+  var now = new Date();
+  var dateStr = now.toLocaleDateString('pt-BR');
+  var timeStr = now.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+  var total = getTotal();
+
+  document.getElementById('tSenha').textContent = senhaStr;
+  document.getElementById('tTime').textContent  = timeStr;
+  document.getElementById('tDate').textContent  = dateStr + ' — ' + timeStr;
+  document.getElementById('tTotal').textContent = fmt(total);
+  document.getElementById('payTotal').textContent = fmt(total);
+
+  var list = document.getElementById('tSvcs');
+  list.innerHTML = '';
+  var keys = Object.keys(selected);
+  for (var i = 0; i < keys.length; i++) {
+    var item = selected[keys[i]];
+    var row = document.createElement('div');
+    row.className = 't-svc';
+    row.innerHTML = '<span class="nm">' + item.name + '</span><span class="pr">' + fmt(item.price) + '</span>';
+    list.appendChild(row);
+  }
+}
+
+function buildConfirm(online) {
+  var total = getTotal();
+  document.getElementById('confSenha').textContent = senhaStr;
+  document.getElementById('confTitle').textContent = online ? 'Pagamento confirmado!' : 'Senha gerada!';
+  document.getElementById('confMsg').textContent   = online
+    ? 'Já pode sentar e relaxar. Você será chamada em breve! 💛'
+    : 'Dirija-se ao caixa quando sua senha for chamada.';
+  document.getElementById('confTotal').textContent = fmt(total);
+
+  var list = document.getElementById('confList');
+  list.innerHTML = '';
+  var keys = Object.keys(selected);
+  for (var i = 0; i < keys.length; i++) {
+    var item = selected[keys[i]];
+    var row = document.createElement('div');
+    row.className = 'conf-row';
+    row.innerHTML = '<span class="n">' + item.name + '</span><span class="p">' + fmt(item.price) + '</span>';
+    list.appendChild(row);
+  }
+}
+
+var STEPS = {
+  1: {lbl:'Escolha os serviços', pct:'25%'},
+  2: {lbl:'Sua senha',           pct:'55%'},
+  3: {lbl:'Pagamento',           pct:'80%'},
+  4: {lbl:'Confirmado!',         pct:'100%'}
+};
+
+function goTo(n, skipPay) {
+  if (n === 2) buildTicket();
+  if (n === 4) buildConfirm(!skipPay);
+
+  for (var i = 1; i <= 4; i++) {
+    document.getElementById('s' + i).classList.remove('active');
+  }
+  document.getElementById('s' + n).classList.add('active');
+  document.getElementById('botBar').style.display = (n === 1) ? 'block' : 'none';
+  document.getElementById('stepLbl').textContent = STEPS[n].lbl;
+  document.getElementById('progFill').style.width = STEPS[n].pct;
+  window.scrollTo(0, 0);
+}
+
+function selMethod(card, method) {
+  var cards = document.querySelectorAll('.method-card');
+  for (var i = 0; i < cards.length; i++) cards[i].classList.remove('sel');
+  card.classList.add('sel');
+  var pix = document.getElementById('pixPanel');
+  if (method === 'pix') pix.classList.add('show');
+  else pix.classList.remove('show');
+  document.getElementById('btnConfirmar').disabled = false;
+}
+
+function copyPix() {
+  var key = 'fastescova@pix.com.br';
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(key).catch(function(){});
+  }
+  document.getElementById('btnCopy').textContent = '✓ Copiada!';
+  setTimeout(function() {
+    document.getElementById('btnCopy').textContent = 'Copiar chave Pix';
+  }, 2500);
+}
+
+function restart() {
+  selected = {};
+  var cards = document.querySelectorAll('.svc-card');
+  for (var i = 0; i < cards.length; i++) cards[i].classList.remove('sel');
+  var methods = document.querySelectorAll('.method-card');
+  for (var i = 0; i < methods.length; i++) methods[i].classList.remove('sel');
+  document.getElementById('pixPanel').classList.remove('show');
+  document.getElementById('btnConfirmar').disabled = true;
+  updateCart();
+  goTo(1);
+}
+
+renderCatalog();
+updateCart();
+</script>
+</body>
+</html>
